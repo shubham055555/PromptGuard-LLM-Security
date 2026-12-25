@@ -1,8 +1,11 @@
-﻿name: Daily Repository Logs
+﻿
+name: Daily Repository Logs
 
 on:
   schedule:
-    - cron: "0 16 * * *"
+    # Every day at 9:00 AM IST
+    - cron: "30 3 * * *"
+
   workflow_dispatch:
 
 permissions:
@@ -11,27 +14,41 @@ permissions:
 jobs:
   daily-logs:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - name: Generate daily log
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Generate Daily Log
         run: |
           mkdir -p logs
-          DATE=$(date -u +"%Y-%m-%d")
-          FILE="logs/daily-$DATE.log"
-          echo "Date: $(date -u)" >> "$FILE"
-          echo "Repository: $GITHUB_REPOSITORY" >> "$FILE"
-          echo "Branch: $GITHUB_REF_NAME" >> "$FILE"
-          echo "Run ID: $GITHUB_RUN_ID" >> "$FILE"
-          echo "Commit: $GITHUB_SHA" >> "$FILE"
-          echo "Status: Executed" >> "$FILE"
 
-      - name: Commit and push logs
+          DATE=$(TZ=Asia/Kolkata date +"%Y-%m-%d")
+          TIME=$(TZ=Asia/Kolkata date +"%I:%M:%S %p IST")
+
+          FILE="logs/daily-$DATE.log"
+
+          {
+            echo "================================"
+            echo "PromptGuard Daily Repository Log"
+            echo "Date: $DATE"
+            echo "Time: $TIME"
+            echo "Repository: $GITHUB_REPOSITORY"
+            echo "Branch: $GITHUB_REF_NAME"
+            echo "Run ID: $GITHUB_RUN_ID"
+            echo "Commit: $GITHUB_SHA"
+            echo "Status: Executed"
+            echo "================================"
+          } > "$FILE"
+
+      - name: Commit and Push Logs
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add logs/
+
           if ! git diff --cached --quiet; then
-            git commit -m "chore: daily automated logs"
-            git push
+            git commit -m "chore: daily repository log"
+            git push origin main
           fi
